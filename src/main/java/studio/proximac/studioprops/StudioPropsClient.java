@@ -29,6 +29,7 @@ public final class StudioPropsClient implements ClientModInitializer {
     private static PanelSnap.Join panelJoin;
     private static boolean snapping=true;
     private static float placementYaw;
+    private static boolean migratedKeys;
     private static TrussSnap.Target snapTarget;
     private static TrussSnap.Mount mountTarget;
     @Override public void onInitializeClient() {
@@ -36,16 +37,17 @@ public final class StudioPropsClient implements ClientModInitializer {
         layouts = new Layouts(FabricLoader.getInstance().getConfigDir().resolve("studio-props/layouts"));
         try { layouts.load("default"); } catch (IOException e) { System.err.println("[Studio Props] "+e); }
         var category = KeyMapping.Category.register(Identifier.parse("studio_props:controls"));
-        menu = key("menu", GLFW.GLFW_KEY_G, category);
-        place = key("place", GLFW.GLFW_KEY_P, category);
-        select = key("select", GLFW.GLFW_KEY_O, category);
-        edit = key("edit", GLFW.GLFW_KEY_K, category);
-        cancel = key("cancel", GLFW.GLFW_KEY_J, category);
-        toggle = key("visibility", GLFW.GLFW_KEY_V, category);
-        undo = key("undo", GLFW.GLFW_KEY_Z, category);
-        rotate = key("rotate_preview", GLFW.GLFW_KEY_R, category);
-        snap = key("truss_snap", GLFW.GLFW_KEY_N, category);
-        panelOrientation=key("panel_orientation",GLFW.GLFW_KEY_H,category);
+        menu = key("menu", GLFW.GLFW_KEY_UNKNOWN, category);
+        place = key("place", GLFW.GLFW_KEY_UNKNOWN, category);
+        select = key("select", GLFW.GLFW_KEY_UNKNOWN, category);
+        edit = key("edit", GLFW.GLFW_KEY_UNKNOWN, category);
+        cancel = key("cancel", GLFW.GLFW_KEY_UNKNOWN, category);
+        toggle = key("visibility", GLFW.GLFW_KEY_UNKNOWN, category);
+        undo = key("undo", GLFW.GLFW_KEY_UNKNOWN, category);
+        rotate = key("rotate_preview", GLFW.GLFW_KEY_UNKNOWN, category);
+        snap = key("truss_snap", GLFW.GLFW_KEY_UNKNOWN, category);
+        panelOrientation=key("panel_orientation",GLFW.GLFW_KEY_UNKNOWN,category);
+        PropsCommands.register();
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
@@ -119,10 +121,86 @@ public final class StudioPropsClient implements ClientModInitializer {
         s.mulPose(Axis.ZP.rotationDegrees(p.roll)); s.scale(p.scale,p.scale,p.scale);
         ExtraModels.imagePanel(p,s,mesh); s.popPose();
     }
+    static void action(String action) {
+        Minecraft mc=Minecraft.getInstance();
+        if (mc.level==null) return;
+        switch (action) {
+            case "menu" -> { preview=null; mc.setScreen(new StudioScreen()); }
+            case "select" -> { preview=null; selected=pick(mc); message(selected==null?"No prop selected":selected.kind.label+" selected"); }
+            case "edit" -> {
+                if (selected!=null) { preview=null; mc.setScreen(new StudioScreen(selected)); }
+                else message("Select a prop first");
+            }
+            case "cancel" -> { preview=null; selected=null; }
+            case "toggle" -> { visible=!visible; message("Props "+(visible?"visible":"hidden")); }
+            case "show" -> { visible=true; message("Props visible"); }
+            case "hide" -> { visible=false; message("Props hidden"); }
+            case "undo" -> {
+                try { if (layouts.undo()) { selected=null; message("Undone"); } else message("Nothing to undo"); }
+                catch (IOException e) { error(e); }
+            }
+            case "place" -> placePreview();
+            case "snap" -> setSnap(!snapping);
+            case "orientation" -> setOrientation(PanelSnap.Orientation.values()[(orientation.ordinal()+1)%3]);
+            case "delete" -> {
+                if (selected==null) { message("Select a prop first"); break; }
+                layouts.remove(selected); selected=null; save(); message("Deleted selected prop");
+            }
+        }
+    }
+    static void setSnap(boolean value) { snapping=value; message("Snapping "+(value?"on":"off")); }
+    static void setOrientation(PanelSnap.Orientation value) { orientation=value; message("Panel orientation: "+orientation); }
+    static void rotatePreview(float degrees) {
+        if (preview==null) { message("Choose a prop first"); return; }
+        placementYaw+=degrees; message("Preview rotation: "+placementYaw+" degrees");
+    }
+    static void loadLayout(String name) {
+        try {
+            layouts.load(name); selected=null; preview=null; visible=true; message("Loaded layout "+layouts.name());
+        } catch (IOException | IllegalArgumentException e) { error(e); }
+    }
+    private static void placePreview() {
+        Minecraft mc=Minecraft.getInstance();
+        if (preview==null) { message("Choose a prop with /props choose <name>"); return; }
+        updatePreview(mc);
+        if (preview.kind.isPanel() && panelBlocked) { message("Panel overlaps another panel"); return; }
+        Prop p=preview.copy(); p.kind=brush;
+        try {
+            layouts.add(p); layouts.save(); selected=p; visible=true;
+            if (p.kind.isTruss() || p.kind.isLamp() || p.kind.isPanel()) {
+                preview=new Prop(); preview.kind=p.kind;
+                message(p.kind.label+" placed. Continue placing or cancel.");
+            } else { preview=null; message("Placed "+p.kind.label); }
+        } catch (IOException | IllegalStateException e) { error(e); }
+    }
+    private static void migrateKeys(Minecraft mc) {
+        if (migratedKeys) return;
+        migratedKeys=true;
+        var flag=FabricLoader.getInstance().getConfigDir().resolve("studio-props/keybinds-v041.flag");
+        if (java.nio.file.Files.exists(flag)) return;
+        KeyMapping[] keys={menu,place,select,edit,cancel,toggle,undo,rotate,snap,panelOrientation};
+        int[] old={GLFW.GLFW_KEY_G,GLFW.GLFW_KEY_P,GLFW.GLFW_KEY_O,GLFW.GLFW_KEY_K,GLFW.GLFW_KEY_J,
+            GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_Z,GLFW.GLFW_KEY_R,GLFW.GLFW_KEY_N,GLFW.GLFW_KEY_H};
+        boolean changed=false;
+        for (int i=0;i<keys.length;i++) {
+            var previous=com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(old[i]);
+            if (keys[i].saveString().equals(previous.getName())) {
+                keys[i].setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN); changed=true;
+            }
+        }
+        if (changed) { KeyMapping.resetMapping(); mc.options.save(); }
+        try {
+            java.nio.file.Files.createDirectories(flag.getParent());
+            java.nio.file.Files.writeString(flag,"Previous default Studio Props bindings were cleared.\n");
+        } catch (IOException e) { System.err.println("[Studio Props] Cannot save key migration: "+e); }
+    }
     private void tick(Minecraft mc) {
+        migrateKeys(mc);
         RigLighting.update(mc,layouts.props());
         if (mc.level == null) { preview=null; selected=null; return; }
         for (Prop p:layouts.props()) if (p.supportsImage()) images.ensure(p.image);
+        if (mc.screen != null) return;
+        PropsCommands.drain();
         if (mc.screen != null) return;
         while (menu.consumeClick()) { preview=null; mc.setScreen(new StudioScreen()); }
         if (mc.screen != null) return;
@@ -147,23 +225,11 @@ public final class StudioPropsClient implements ClientModInitializer {
             if (preview!=null) placementYaw+=preview.kind.isPanel()?(mc.hasShiftDown()?15:90):(mc.hasShiftDown()?45:15);
         }
         if (preview != null) updatePreview(mc);
-        while (place.consumeClick()) {
-            if (preview==null) { message("Open the browser to choose a prop"); continue; }
-            updatePreview(mc);
-            if (preview.kind.isPanel() && panelBlocked) { message("Panel overlaps another panel"); continue; }
-            Prop p=preview.copy(); p.kind=brush;
-            try {
-                layouts.add(p); layouts.save(); selected=p; visible=true;
-                if (p.kind.isTruss() || p.kind.isLamp() || p.kind.isPanel()) {
-                    preview=new Prop(); preview.kind=p.kind;
-                    message(p.kind.label+" placed. Continue placing or press cancel.");
-                } else { preview=null; message("Placed "+p.kind.label); }
-            } catch (IOException | IllegalStateException e) { error(e); }
-        }
+        while (place.consumeClick()) placePreview();
     }
     static void arm(Prop.Kind kind) {
         brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null; mountTarget=null;
-        message(kind.isPanel()?"Aim at a surface. H changes orientation.":"Aim at a surface and use the Place key");
+        message(kind.isPanel()?"Aim at a surface. Use /props orientation to change orientation.":"Aim at a surface, then use /props place.");
     }
     private static void updatePreview(Minecraft mc) {
         Camera c=mc.gameRenderer.getMainCamera();

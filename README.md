@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.4.0+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.4.1+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
@@ -19,24 +19,38 @@ translation setup. Studio Props does not provide protocol translation.
 
 ## Use
 
-Open **Options → Controls → Key Binds → Studio Props** to change every shortcut.
+Use client commands in chat. No key bindings are assigned by default.
 
-| Default | Action |
+| Command | Action |
 | --- | --- |
-| G | Open the prop browser |
-| P | Place the chosen prop at the surface you are aiming at |
-| O | Select the prop under your crosshair |
-| K | Edit the selected prop |
-| J | Cancel placement or deselect |
-| V | Show or hide all local props |
-| Z | Undo the last layout edit |
-| R | Rotate placement preview by 15° (Shift for 45°) |
-| N | Toggle rig and panel snapping |
-| H | Cycle automatic, vertical and horizontal panel orientation |
+| `/props` | Open the prop browser |
+| `/props list` | List prop identifiers |
+| `/props choose broadcast_camera` | Start a placement preview |
+| `/props place` | Place the preview where you are aiming |
+| `/props place <kind>` | Choose a prop and start its preview |
+| `/props select` | Select the prop under your crosshair |
+| `/props edit` | Open the selected prop's editor |
+| `/props delete` | Delete the selected prop |
+| `/props cancel` | Cancel placement and deselect |
+| `/props undo` | Undo the last layout edit |
+| `/props show`, `/props hide`, `/props toggle` | Control visibility |
+| `/props snap on` or `off` | Toggle snapping |
+| `/props orientation auto`, `vertical` or `horizontal` | Set panel orientation |
+| `/props rotate <degrees>` | Rotate the preview |
+| `/props layout <name>` | Load a saved layout |
 
-Open the browser, use the page arrows to browse models, choose one, aim at a surface and press the placement key.
-A preview follows your view. If no surface is hit, the preview appears four
-blocks ahead. Use the select key and then the edit key to change a placed prop.
+For example, type `/props place green_panel`, aim at a wall, then type
+`/props place`. Panels, trusses and lamps remain in placement mode until
+`/props cancel`. Use Tab to complete prop names. `/props help` shows a
+command summary.
+
+Optional shortcuts remain available in **Options → Controls → Key Binds →
+Studio Props**. On the first launch of 0.4.1, bindings matching the old default
+keys are cleared once. Other custom bindings are preserved.
+
+Choose a model in the browser or with a command, then aim at a surface.
+If no surface is hit, the preview appears four blocks ahead. Use
+`/props select` and `/props edit` to change a placed prop.
 The editor offers position, yaw, pitch, roll, scale, height, pan, tilt, extension
 and arm angle across four pages. Use the +/- buttons to adjust values. Hold
 Shift for larger increments. Some settings only affect particular models.
@@ -72,16 +86,16 @@ of cameras, lights and signs.
 ## Building lighting rigs
 
 Choose a truss in the browser. While placing, nearby connection ports show
-green markers. Aim at a port and press **P** to join the next truss. The first
+green markers. Aim at a port and run `/props place` to join the next truss. The first
 port of the new piece aligns to the chosen port. Placement remains active.
 The square frame connects at its corners. The 60-degree piece bends the rig
 by 60 degrees.
 
 Choose a truss lamp and aim at a truss rail to snap the lamp onto it.
-Press **P** to place it. **N** toggles snapping, **R** rotates a free preview,
-and **J** stops placement. All shortcuts can be remapped.
+Run `/props place` to place it. Use `/props snap off` for free placement,
+`/props rotate 15` to rotate the preview and `/props cancel` to stop.
 
-Select a lamp and press **K** to edit it. Use pan, tilt, accent, indicator,
+Select a lamp with `/props select` and run `/props edit`. Use pan, tilt, accent, indicator,
 **Beams** and **Speed** to adjust the fixture. Moving heads sweep and party
 lamps rotate with four changing colors. Speed 0 stops their motion.
 
@@ -95,13 +109,13 @@ with your Flashback build.
 
 Choose a green or blue panel in the browser. The full panel is one block wide
 and high. The quarter panel is ¼ block wide and high. Aim at a wall, floor or
-ceiling and press **P**. Placement stays active for tiling.
+ceiling and run `/props place`. Placement stays active for tiling.
 
-**H** cycles automatic, vertical and horizontal orientation. **R** rotates
-the preview in its plane. With snapping enabled, aim at a panel to join the
+Use `/props orientation auto`, `vertical` or `horizontal` to set orientation.
+`/props rotate 90` rotates the preview in its plane. With snapping enabled, aim at a panel to join the
 next piece to its nearest edge. Full and quarter panels can meet along an edge.
-A red marker indicates overlap, which prevents placement. **N** toggles snapping
-and **J** ends placement. Tracking markers can be placed on panel faces.
+A red marker indicates overlap, which prevents placement. Use `/props snap off`
+to disable snapping and `/props cancel` to end placement. Tracking markers can be placed on panel faces.
 
 The backdrop stand and roll support green or blue through their editor.
 Panel colors are flat client-rendered surfaces. Shaders, fog and video grading
@@ -122,7 +136,7 @@ panel and upholstery colors.
 
 Layouts are stored as JSON in
 `config/studio-props/layouts/` inside the client instance. The mod opens
-`default` on startup. Use **G → Layouts** to select a saved layout, create an
+`default` on startup. Use **/props → Layouts** to select a saved layout, create an
 empty one with **New**, or save a copy with **Copy**. Names can contain letters,
 digits, hyphens and underscores. Layouts are global to the client and are not
 automatically separated by server or dimension. Switch layouts or hide props
