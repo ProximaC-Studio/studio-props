@@ -1,0 +1,42 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+group = 'studio.proximac'
+version = "${mod_version}+mc${minecraft_version}"
+base { archivesName = 'studio-props' }
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+processResources {
+    def props = [version: project.version.toString(), minecraft_version: minecraft_version, loader_version: loader_version]
+    inputs.properties(props)
+    filesMatching('fabric.mod.json') { expand(props) }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+java { withSourcesJar() }
+jar { from('LICENSE') { rename { 'LICENSE' } } }
+sourceSets {
+    checks {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath + sourceSets.main.runtimeClasspath
+    }
+}
+tasks.register('layoutChecks', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'studio.proximac.studioprops.LayoutsCheck'
+}
+tasks.named('check') { dependsOn tasks.named('layoutChecks') }
+tasks.register('meshChecks', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'studio.proximac.studioprops.MeshCheck'
+}
+tasks.named('check') { dependsOn tasks.named('meshChecks') }

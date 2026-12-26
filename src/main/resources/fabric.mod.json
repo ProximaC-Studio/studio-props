@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "studio_props",
+  "version": "${version}",
+  "name": "Studio Props",
+  "description": "Client-side television studio scenery and prop editor.",
+  "environment": "client",
+  "license": "MIT",
+  "entrypoints": {
+    "client": ["studio.proximac.studioprops.StudioPropsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,133 @@
+package studio.proximac.studioprops;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.*;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.*;
+import org.lwjgl.glfw.GLFW;
+import java.io.IOException;
+
+public final class StudioPropsClient implements ClientModInitializer {
+    static Layouts layouts;
+    static Prop selected, preview;
+    static Prop.Kind brush = Prop.Kind.BROADCAST_CAMERA;
+    static boolean visible = true;
+    private static final Identifier ATLAS = Identifier.parse("studio_props:textures/studio_atlas.png");
+    private static KeyMapping menu, place, select, edit, cancel, toggle, undo;
+    @Override public void onInitializeClient() {
+        layouts = new Layouts(FabricLoader.getInstance().getConfigDir().resolve("studio-props/layouts"));
+        try { layouts.load("default"); } catch (IOException e) { System.err.println("[Studio Props] "+e); }
+        var category = KeyMapping.Category.register(Identifier.parse("studio_props:controls"));
+        menu = key("menu", GLFW.GLFW_KEY_G, category);
+        place = key("place", GLFW.GLFW_KEY_P, category);
+        select = key("select", GLFW.GLFW_KEY_O, category);
+        edit = key("edit", GLFW.GLFW_KEY_K, category);
+        cancel = key("cancel", GLFW.GLFW_KEY_J, category);
+        toggle = key("visibility", GLFW.GLFW_KEY_V, category);
+        undo = key("undo", GLFW.GLFW_KEY_Z, category);
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!visible || mc.level == null) return;
+            Vec3 camera = ctx.gameRenderer().getMainCamera().position();
+            PoseStack stack = ctx.matrices();
+            var out = ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(ATLAS));
+            Mesh mesh = new Mesh(stack, out);
+            for (Prop p : layouts.props()) render(p, camera, stack, mesh);
+            if (preview != null && mc.screen == null) render(preview, camera, stack, mesh);
+        });
+    }
+    private static KeyMapping key(String name, int code, KeyMapping.Category category) {
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping("key.studio_props."+name, code, category));
+    }
+    private static void render(Prop p, Vec3 cam, PoseStack s, Mesh mesh) {
+        if (new Vec3(p.x,p.y,p.z).distanceToSqr(cam) > 96*96) return;
+        s.pushPose();
+        s.translate(p.x-cam.x,p.y-cam.y,p.z-cam.z);
+        s.mulPose(Axis.YP.rotationDegrees(p.yaw));
+        s.mulPose(Axis.XP.rotationDegrees(p.pitch));
+        s.mulPose(Axis.ZP.rotationDegrees(p.roll));
+        s.scale(p.scale,p.scale,p.scale);
+        Models.draw(p,s,mesh);
+        s.popPose();
+    }
+    private void tick(Minecraft mc) {
+        if (mc.level == null) { preview=null; selected=null; return; }
+        if (mc.screen != null) return;
+        while (menu.consumeClick()) { preview=null; mc.setScreen(new StudioScreen()); }
+        if (mc.screen != null) return;
+        while (toggle.consumeClick()) { visible=!visible; message("Props "+(visible?"visible":"hidden")); }
+        while (cancel.consumeClick()) { preview=null; selected=null; }
+        while (undo.consumeClick()) {
+            try { if (layouts.undo()) { selected=null; message("Undone"); } }
+            catch (IOException e) { error(e); }
+        }
+        while (select.consumeClick()) { preview=null; selected=pick(mc); message(selected==null?"No prop selected":selected.kind.label+" selected"); }
+        while (edit.consumeClick()) {
+            if (selected!=null) { preview=null; mc.setScreen(new StudioScreen(selected)); }
+            else message("Select a prop first");
+        }
+        if (mc.screen != null) return;
+        if (preview != null) updatePreview(mc);
+        while (place.consumeClick()) {
+            if (preview==null) { message("Open the browser to choose a prop"); continue; }
+            updatePreview(mc);
+            Prop p=preview.copy(); p.kind=brush;
+            try {
+                layouts.add(p); layouts.save(); selected=p; preview=null; visible=true;
+                message("Placed "+p.kind.label);
+            } catch (IOException | IllegalStateException e) { error(e); }
+        }
+    }
+    static void arm(Prop.Kind kind) {
+        brush=kind; preview=new Prop(); preview.kind=kind; visible=true;
+        message("Aim at a surface and use the Place key");
+    }
+    private static void updatePreview(Minecraft mc) {
+        Camera c=mc.gameRenderer.getMainCamera();
+        Vec3 start=c.position(), dir=new Vec3(c.forwardVector()), end=start.add(dir.scale(12));
+        HitResult hit=mc.level.clip(new ClipContext(start,end,ClipContext.Block.OUTLINE,
+            ClipContext.Fluid.NONE, mc.getCameraEntity()));
+        Vec3 pos=hit.getType()==HitResult.Type.MISS?start.add(dir.scale(4)):hit.getLocation();
+        preview.x=pos.x; preview.y=pos.y; preview.z=pos.z; preview.yaw=180-c.yRot();
+    }
+    private static Prop pick(Minecraft mc) {
+        Camera c=mc.gameRenderer.getMainCamera();
+        Vec3 origin=c.position(), dir=new Vec3(c.forwardVector());
+        HitResult block=mc.level.clip(new ClipContext(origin,origin.add(dir.scale(12)),
+            ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.getCameraEntity()));
+        float nearest=block.getType()==HitResult.Type.MISS?12:(float)origin.distanceTo(block.getLocation())+.05f;
+        Prop best=null;
+        for (Prop p:layouts.props()) {
+            Vec3 relative=origin.subtract(p.x,p.y,p.z);
+            if (relative.length()>80) continue;
+            PoseStack stack=new PoseStack();
+            stack.mulPose(Axis.YP.rotationDegrees(p.yaw));
+            stack.mulPose(Axis.XP.rotationDegrees(p.pitch));
+            stack.mulPose(Axis.ZP.rotationDegrees(p.roll));
+            stack.scale(p.scale,p.scale,p.scale);
+            Mesh mesh=new Mesh(stack,new org.joml.Vector3f((float)relative.x,(float)relative.y,(float)relative.z),
+                new org.joml.Vector3f((float)dir.x,(float)dir.y,(float)dir.z));
+            Models.draw(p,stack,mesh);
+            if (mesh.nearest<nearest) { nearest=mesh.nearest; best=p; }
+        }
+        return best;
+    }
+    static void message(String text) {
+        Minecraft mc=Minecraft.getInstance();
+        if (mc.player!=null) mc.player.displayClientMessage(Component.literal("[Studio Props] "+text), true);
+    }
+    static void error(Exception e) { System.err.println("[Studio Props] "+e); message("Save/load failed: "+e.getMessage()); }
+    static void save() {
+        try { layouts.save(); } catch (IOException e) { error(e); }
+    }
+}

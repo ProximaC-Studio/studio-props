@@ -1,0 +1,10 @@
+{
+  "key.category.studio_props.controls": "Studio Props",
+  "key.studio_props.menu": "Open prop browser",
+  "key.studio_props.place": "Place chosen prop",
+  "key.studio_props.select": "Select aimed prop",
+  "key.studio_props.edit": "Edit selected prop",
+  "key.studio_props.cancel": "Cancel placement / deselect",
+  "key.studio_props.visibility": "Toggle prop visibility",
+  "key.studio_props.undo": "Undo prop edit"
+}
