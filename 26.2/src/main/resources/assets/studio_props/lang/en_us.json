@@ -1,0 +1,13 @@
+{
+  "key.category.studio_props.controls": "Studio Props",
+  "key.studio_props.menu": "Open prop browser",
+  "key.studio_props.place": "Place chosen prop",
+  "key.studio_props.select": "Select aimed prop",
+  "key.studio_props.edit": "Edit selected prop",
+  "key.studio_props.cancel": "Cancel placement / deselect",
+  "key.studio_props.visibility": "Toggle prop visibility",
+  "key.studio_props.undo": "Undo prop edit",
+  "key.studio_props.rotate_preview": "Rotate placement preview",
+  "key.studio_props.truss_snap": "Toggle rig and panel snapping",
+  "key.studio_props.panel_orientation": "Cycle panel orientation"
+}

@@ -15,7 +15,10 @@ jobs:
           java-version: '25'
       - run: chmod +x gradlew
       - run: ./gradlew build
+      - run: ./gradlew -p 26.2 build
       - uses: actions/upload-artifact@v4
         with:
           name: studio-props
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            26.2/build/libs/*.jar

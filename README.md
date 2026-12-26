@@ -1,7 +1,7 @@
 # Studio Props
 
 A client-side Fabric mod for decorating Minecraft television studios. Built for
-Minecraft Java **1.21.11**, with a local prop editor and pixel-textured 3D models.
+Minecraft Java **1.21.11** and **26.2**, with a local prop editor and pixel-textured 3D models.
 
 Props are visual overlays. They do not change blocks, collide with players,
 record video or audio, or illuminate the world. The server and other players
@@ -9,11 +9,13 @@ do not need the mod. Other players will not see your local props.
 
 ## Install
 
-1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.5.0+mc1.21.11.jar` release file in your client's
-   `.minecraft/mods` folder.
-3. Start Minecraft with that Fabric profile.
+1. Install Fabric Loader and Fabric API for your Minecraft version.
+2. Put the matching release JAR in your client's `.minecraft/mods` folder:
+   - Minecraft 1.21.11: `studio-props-0.5.1+mc1.21.11.jar`
+   - Minecraft 26.2: `studio-props-0.5.1+mc26.2.jar`
+3. Start Minecraft with that Fabric profile. Use Java 25 for Minecraft 26.2.
 
+Install only the JAR matching your client version.
 Your connection to a newer Paper server still requires a compatible protocol
 translation setup. Studio Props does not provide protocol translation.
 
@@ -183,15 +185,23 @@ import Blockbench projects.
 
 ## Build and verification
 
-Use JDK 25 to build (the mod targets Java 21) and run
+Use JDK 25 to build both versions:
 
 ```sh
 ./gradlew build
+./gradlew -p 26.2 build
 ```
 
-The distributable JAR is in `build/libs/`. The build includes standalone layout
-checks covering save/load, undo, naming and invalid files. For a development
-client, run `./gradlew runClient`.
+The 1.21.11 JAR is in `build/libs/` and the 26.2 JAR is in
+`26.2/build/libs/`. Each build runs layout, mesh, truss, panel and connection
+checks. For a development client, run `./gradlew runClient` or
+`./gradlew -p 26.2 runClient`.
+
+The 26.2 port has its own source tree under `26.2/src/` because Minecraft
+and Fabric changed their rendering APIs. Apply shared model, layout and
+texture changes to both trees when appropriate. The atlas generator writes
+the 1.21.11 texture, which should also be copied to the corresponding path
+under `26.2/` after regeneration.
 
 For a manual smoke test, place a camera and ceiling boom, edit their joints,
 restart the client and reload the layout. Then record a short Flashback take,
