@@ -31,6 +31,8 @@ public final class StudioPropsClient implements ClientModInitializer {
     private static float placementYaw;
     private static boolean migratedKeys;
     private static TrussSnap.Target snapTarget;
+    private static String snapKey="";
+    private static int snapChoice;
     private static TrussSnap.Mount mountTarget;
     @Override public void onInitializeClient() {
         images = new ImageLibrary();
@@ -148,6 +150,27 @@ public final class StudioPropsClient implements ClientModInitializer {
             }
         }
     }
+    public static boolean shardHeld() {
+        Minecraft mc=Minecraft.getInstance();
+        return mc!=null && mc.level!=null && mc.screen==null && mc.player!=null
+            && mc.player.getMainHandItem().is(net.minecraft.world.item.Items.PRISMARINE_SHARD);
+    }
+    public static void shardClick() {
+        if (!shardHeld()) return;
+        if (preview==null) { message("Choose a prop with /props place <kind>"); return; }
+        placePreview();
+    }
+    public static void shardScroll(int steps) {
+        if (!shardHeld() || preview==null) return;
+        if (preview.kind.isTruss() && snapTarget!=null) {
+            int count=RigGeometry.ports(preview).size()*4;
+            snapChoice=Math.floorMod(snapChoice+steps,count);
+            message("Connection "+(snapChoice/4+1)+" · twist "+(snapChoice%4*90)+"°");
+        } else {
+            placementYaw+=steps*(preview.kind.isPanel()?90:15);
+            message("Preview rotation: "+placementYaw+"°");
+        }
+    }
     static void setSnap(boolean value) { snapping=value; message("Snapping "+(value?"on":"off")); }
     static void setOrientation(PanelSnap.Orientation value) { orientation=value; message("Panel orientation: "+orientation); }
     static void rotatePreview(float degrees) {
@@ -229,6 +252,7 @@ public final class StudioPropsClient implements ClientModInitializer {
     }
     static void arm(Prop.Kind kind) {
         brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null; mountTarget=null;
+        snapKey=""; snapChoice=0;
         message(kind.isPanel()?"Aim at a surface. Use /props orientation to change orientation.":"Aim at a surface, then use /props place.");
     }
     private static void updatePreview(Minecraft mc) {
@@ -270,7 +294,13 @@ public final class StudioPropsClient implements ClientModInitializer {
                 double range=hit.getType()==HitResult.Type.MISS?12:start.distanceTo(hit.getLocation())+.25;
                 if (preview.kind.isTruss()) {
                     snapTarget=TrussSnap.find(layouts.props(),start,dir,range);
-                    if (snapTarget!=null) TrussSnap.align(preview,snapTarget);
+                    if (snapTarget!=null) {
+                        String key=snapTarget.prop().id+":"+snapTarget.index()+":"+preview.kind;
+                        if (!key.equals(snapKey)) { snapKey=key; snapChoice=0; }
+                        int ports=RigGeometry.ports(preview).size();
+                        snapChoice=Math.floorMod(snapChoice,ports*4);
+                        TrussSnap.align(preview,snapTarget,snapChoice/4,snapChoice%4);
+                    } else { snapKey=""; snapChoice=0; }
                 } else {
                     mountTarget=TrussSnap.mount(layouts.props(),start,dir,range);
                     if (mountTarget!=null) {

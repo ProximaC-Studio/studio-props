@@ -52,3 +52,9 @@ tasks.register('panelChecks', JavaExec) {
     mainClass = 'studio.proximac.studioprops.PanelCheck'
 }
 tasks.named('check') { dependsOn tasks.named('panelChecks') }
+tasks.register('connectionChecks', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'studio.proximac.studioprops.ConnectionCheck'
+}
+tasks.named('check') { dependsOn tasks.named('connectionChecks') }

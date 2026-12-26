@@ -9,6 +9,7 @@
   "entrypoints": {
     "client": ["studio.proximac.studioprops.StudioPropsClient"]
   },
+  "mixins": ["studio_props.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",

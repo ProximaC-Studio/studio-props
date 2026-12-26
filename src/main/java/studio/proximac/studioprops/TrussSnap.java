@@ -24,10 +24,11 @@ final class TrussSnap {
         }
         return best;
     }
-    static void align(Prop preview,Target target) {
+    static void align(Prop preview,Target target) { align(preview,target,0,0); }
+    static void align(Prop preview,Target target,int incoming,int quarterTurns) {
         Prop p=target.prop();
         preview.scale=p.scale; preview.extension=p.extension;
-        Vec3 from=RigGeometry.ports(preview).get(0).direction();
+        Vec3 from=RigGeometry.ports(preview).get(incoming).direction();
         Vec3 to=RigGeometry.ports(p).get(target.index()).direction().scale(-1);
         Quaternionf adjust=new Quaternionf();
         Vector3f a=new Vector3f((float)from.x,(float)from.y,(float)from.z);
@@ -37,10 +38,14 @@ final class TrussSnap {
             adjust.rotationAxis((float)Math.PI,axis);
         } else adjust.rotationTo(a,b);
         Quaternionf q=RigGeometry.rotation(p).mul(adjust).normalize();
+        Vec3 axis=RigGeometry.directionWorld(p,target.index());
+        Quaternionf twist=new Quaternionf().rotationAxis((float)(Math.floorMod(quarterTurns,4)*Math.PI/2),
+            (float)axis.x,(float)axis.y,(float)axis.z);
+        q=new Quaternionf(twist).mul(q).normalize();
         Vector3f angles=q.getEulerAnglesYXZ(new Vector3f());
         float deg=(float)(180/Math.PI);
         preview.pitch=angles.x*deg; preview.yaw=angles.y*deg; preview.roll=angles.z*deg;
-        Vec3 offset=RigGeometry.rotate(RigGeometry.ports(preview).get(0).point().scale(preview.scale),q);
+        Vec3 offset=RigGeometry.rotate(RigGeometry.ports(preview).get(incoming).point().scale(preview.scale),q);
         Vec3 center=target.point().subtract(offset);
         preview.x=center.x; preview.y=center.y; preview.z=center.z;
     }

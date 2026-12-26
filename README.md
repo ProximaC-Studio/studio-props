@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.4.1+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.5.0+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
@@ -43,6 +43,20 @@ For example, type `/props place green_panel`, aim at a wall, then type
 `/props place`. Panels, trusses and lamps remain in placement mode until
 `/props cancel`. Use Tab to complete prop names. `/props help` shows a
 command summary.
+
+## Shard building tool
+
+Hold a **prismarine shard in your main hand** while a prop preview is active.
+Aim at a truss connection and scroll to cycle through the incoming piece's
+ports and 90-degree twists. Every option keeps the chosen ports aligned.
+Left- or right-click to place the preview. The wheel is intercepted while
+holding the shard, so it cannot change hotbar slots. Number keys still
+select slots normally. Outside the game world and in menus the wheel behaves
+normally.
+
+For example, hold a shard, run `/props place truss_t`, aim at an existing
+truss end, scroll to the desired connection and click. Without a snap target,
+scroll rotates the free preview. Use `/props cancel` to stop placement.
 
 Optional shortcuts remain available in **Options → Controls → Key Binds →
 Studio Props**. On the first launch of 0.4.1, bindings matching the old default
