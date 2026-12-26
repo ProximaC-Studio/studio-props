@@ -21,9 +21,11 @@ public final class StudioPropsClient implements ClientModInitializer {
     static Prop selected, preview;
     static Prop.Kind brush = Prop.Kind.BROADCAST_CAMERA;
     static boolean visible = true;
+    static ImageLibrary images;
     private static final Identifier ATLAS = Identifier.parse("studio_props:textures/studio_atlas.png");
     private static KeyMapping menu, place, select, edit, cancel, toggle, undo;
     @Override public void onInitializeClient() {
+        images = new ImageLibrary();
         layouts = new Layouts(FabricLoader.getInstance().getConfigDir().resolve("studio-props/layouts"));
         try { layouts.load("default"); } catch (IOException e) { System.err.println("[Studio Props] "+e); }
         var category = KeyMapping.Category.register(Identifier.parse("studio_props:controls"));
@@ -44,6 +46,11 @@ public final class StudioPropsClient implements ClientModInitializer {
             Mesh mesh = new Mesh(stack, out);
             for (Prop p : layouts.props()) render(p, camera, stack, mesh);
             if (preview != null && mc.screen == null) render(preview, camera, stack, mesh);
+            for (Prop p : layouts.props()) {
+                var texture=images.get(p.image);
+                if (texture!=null && p.supportsImage() && new Vec3(p.x,p.y,p.z).distanceToSqr(camera)<=96*96)
+                    renderPanel(p,camera,stack,new Mesh(stack,ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(texture))));
+            }
         });
     }
     private static KeyMapping key(String name, int code, KeyMapping.Category category) {
@@ -60,8 +67,15 @@ public final class StudioPropsClient implements ClientModInitializer {
         Models.draw(p,s,mesh);
         s.popPose();
     }
+    private static void renderPanel(Prop p, Vec3 cam, PoseStack s, Mesh mesh) {
+        s.pushPose(); s.translate(p.x-cam.x,p.y-cam.y,p.z-cam.z);
+        s.mulPose(Axis.YP.rotationDegrees(p.yaw)); s.mulPose(Axis.XP.rotationDegrees(p.pitch));
+        s.mulPose(Axis.ZP.rotationDegrees(p.roll)); s.scale(p.scale,p.scale,p.scale);
+        ExtraModels.imagePanel(p,s,mesh); s.popPose();
+    }
     private void tick(Minecraft mc) {
         if (mc.level == null) { preview=null; selected=null; return; }
+        for (Prop p:layouts.props()) if (p.supportsImage()) images.ensure(p.image);
         if (mc.screen != null) return;
         while (menu.consumeClick()) { preview=null; mc.setScreen(new StudioScreen()); }
         if (mc.screen != null) return;

@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.1.1+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.2.0+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
@@ -31,7 +31,7 @@ Open **Options → Controls → Key Binds → Studio Props** to change every sho
 | V | Show or hide all local props |
 | Z | Undo the last layout edit |
 
-Open the browser, choose a model, aim at a surface and press the placement key.
+Open the browser, use the page arrows to browse models, choose one, aim at a surface and press the placement key.
 A preview follows your view. If no surface is hit, the preview appears four
 blocks ahead. Use the select key and then the edit key to change a placed prop.
 The editor offers position, yaw, pitch, roll, scale, height, pan, tilt, extension
@@ -50,11 +50,28 @@ Duplicate, delete and indicator controls are available in the editor.
 - Lighting truss
 - Studio monitor
 - On-air sign
+- Teleprompter with adjustable glass angle
+- News desk with adjustable width, height and accent
+- Video wall with adjustable width and height
+- Desktop microphone with pan and tilt
+- Presenter chair with adjustable seat height and accent
+- Control console with adjustable width and tilt
 
 Camera heads and lamps have independent pan and tilt. Tripods and stands can
 change height. Boom microphones support arm angle, extension and microphone
 tilt. Trusses support extension. The indicator toggle changes the appearance
 of cameras, lights and signs.
+
+## Custom images
+
+Place lowercase PNG files such as `channel_logo.png` in
+`config/studio-props/images/` in your Minecraft instance. Use images up to
+1024 × 1024 pixels and 8 MB each. Select a news desk, video wall, monitor or
+teleprompter, open its editor and choose **Choose image**. The image is stretched
+to the panel. Use **Reload** in the image browser after replacing a PNG.
+The layout stores the filename, so keep the PNG alongside the layout when
+sharing or archiving it. The editor's **Accent** button cycles the available
+panel and upholstery colors.
 
 ## Layouts and Flashback
 

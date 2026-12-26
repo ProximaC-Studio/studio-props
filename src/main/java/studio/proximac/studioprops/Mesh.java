@@ -32,6 +32,16 @@ final class Mesh {
         face(tile, -1,0,0, x,y,z, x,y,Z, x,Y,Z, x,Y,z);
         face(tile, 1,0,0, X,y,Z, X,y,z, X,Y,z, X,Y,Z);
     }
+    /** A front-facing image in the full texture coordinates. */
+    void panel(float x,float y,float z,float w,float h) {
+        if (out==null) return;
+        float[] xs={x+w,x,x,x+w}, ys={y,y,y+h,y+h};
+        float[] us={1,0,0,1}, vs={1,1,0,0};
+        for (int i=0;i<4;i++)
+            out.addVertex(pose.last(),xs[i],ys[i],z).setColor(255,255,255,255)
+                .setUv(us[i],vs[i]).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(pose.last(),0,0,-1);
+    }
     private void intersect(float x, float y, float z, float w, float h, float d) {
         Matrix4f inverse=new Matrix4f(pose.last().pose()).invert();
         Vector3f o=inverse.transformPosition(new Vector3f(rayOrigin));

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 final class StudioScreen extends Screen {
-    private enum Mode { BROWSER, EDIT, LAYOUTS }
+    private enum Mode { BROWSER, EDIT, LAYOUTS, IMAGES }
     private Mode mode;
     private Prop prop;
     private int page;
@@ -30,18 +30,21 @@ final class StudioScreen extends Screen {
         switch (mode) {
             case BROWSER -> {
                 Prop.Kind[] kinds=Prop.Kind.values();
-                for (int i=0;i<kinds.length;i++) {
-                    Prop.Kind k=kinds[i];
+                int pages=(kinds.length+7)/8;
+                page=Math.min(page,pages-1);
+                for (int i=0;i<8 && page*8+i<kinds.length;i++) {
+                    Prop.Kind k=kinds[page*8+i];
                     button(k.label,cx-143+(i%2)*145,top+(i/2)*23,140,()->{
                         StudioPropsClient.arm(k); onClose();
                     });
                 }
-                int y=top+5*23+4;
-                button("Layouts: "+StudioPropsClient.layouts.name(),cx-143,y,140,()->minecraft.setScreen(new StudioScreen(Mode.LAYOUTS)));
-                button(StudioPropsClient.visible?"Hide props":"Show props",cx+2,y,140,()->{StudioPropsClient.visible=!StudioPropsClient.visible; refresh();});
+                button("<",cx-143,top+94,30,()->{page=(page+pages-1)%pages; refresh();});
+                button(">",cx+113,top+94,30,()->{page=(page+1)%pages; refresh();});
+                button("Layouts: "+StudioPropsClient.layouts.name(),cx-143,top+119,140,()->minecraft.setScreen(new StudioScreen(Mode.LAYOUTS)));
+                button(StudioPropsClient.visible?"Hide props":"Show props",cx+2,top+119,140,()->{StudioPropsClient.visible=!StudioPropsClient.visible; refresh();});
                 if (StudioPropsClient.selected!=null)
-                    button("Edit selected",cx-143,y+23,285,()->minecraft.setScreen(new StudioScreen(StudioPropsClient.selected)));
-                button("Close",cx-70,y+46,140,this::onClose);
+                    button("Edit selected",cx-143,top+142,285,()->minecraft.setScreen(new StudioScreen(StudioPropsClient.selected)));
+                button("Close",cx-70,top+165,140,this::onClose);
             }
             case EDIT -> {
                 if (prop==null) return;
@@ -64,6 +67,35 @@ final class StudioScreen extends Screen {
                     StudioPropsClient.layouts.remove(prop); StudioPropsClient.selected=null; StudioPropsClient.save(); onClose();
                 });
                 button("Done",cx+50,top+130,92,this::onClose);
+                button("Accent: "+prop.accentName(),cx-143,top+155,140,()->{
+                    StudioPropsClient.layouts.checkpoint(); prop.accent=(prop.accent+1)%6; StudioPropsClient.save(); refresh();
+                });
+                if (prop.supportsImage()) button("Choose image",cx+2,top+155,140,()->{
+                    StudioScreen next=new StudioScreen(Mode.IMAGES); next.prop=prop; minecraft.setScreen(next);
+                });
+            }
+            case IMAGES -> {
+                List<String> names;
+                try { names=StudioPropsClient.images.names(); }
+                catch (IOException e) { names=List.of(); status=e.getMessage(); }
+                int pages=Math.max(1,(names.size()+4)/5);
+                page=Math.min(page,pages-1);
+                for (int i=0;i<5 && page*5+i<names.size();i++) {
+                    String name=names.get(page*5+i);
+                    button(name,cx-143,top+i*23,285,()->{
+                        StudioPropsClient.images.ensure(name);
+                        if (StudioPropsClient.images.get(name)==null) { status="Cannot load PNG. Check the client log."; return; }
+                        StudioPropsClient.layouts.checkpoint(); prop.image=name; StudioPropsClient.save();
+                        minecraft.setScreen(new StudioScreen(prop));
+                    });
+                }
+                button("<",cx-143,top+117,30,()->{page=(page+pages-1)%pages; refresh();});
+                button(">",cx+113,top+117,30,()->{page=(page+1)%pages; refresh();});
+                button("Clear image",cx-143,top+142,92,()->{
+                    StudioPropsClient.layouts.checkpoint(); prop.image=""; StudioPropsClient.save(); minecraft.setScreen(new StudioScreen(prop));
+                });
+                button("Reload",cx-46,top+142,92,()->{StudioPropsClient.images.reload(); refresh();});
+                button("Back",cx+50,top+142,92,()->minecraft.setScreen(new StudioScreen(prop)));
             }
             case LAYOUTS -> {
                 List<String> names;
@@ -136,9 +168,10 @@ final class StudioScreen extends Screen {
         g.fill(0,0,width,height,0xCC101722);
         int cx=width/2, top=Math.max(29,height/2-106);
         String title=switch(mode) {
-            case BROWSER -> "Studio Props";
+            case BROWSER -> "Studio Props  ·  "+(page+1)+"/"+((Prop.Kind.values().length+7)/8);
             case EDIT -> prop.kind.label+"  ·  "+(page+1)+"/4";
             case LAYOUTS -> "Layouts";
+            case IMAGES -> "Images  ·  config/studio-props/images";
         };
         g.drawCenteredString(font,title,cx,top-17,0xFFFFFFFF);
         if (mode==Mode.EDIT) {

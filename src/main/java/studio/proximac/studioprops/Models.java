@@ -23,6 +23,7 @@ final class Models {
             case TRUSS -> truss(p);
             case MONITOR -> monitor(p);
             case ON_AIR -> sign(p);
+            default -> ExtraModels.draw(p,s,m);
         }
     }
     private void segment(float x, float y, float z, float X, float Y, float Z, float width, int tile) {
