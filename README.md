@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.3.0+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.4.0+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
@@ -31,7 +31,8 @@ Open **Options → Controls → Key Binds → Studio Props** to change every sho
 | V | Show or hide all local props |
 | Z | Undo the last layout edit |
 | R | Rotate placement preview by 15° (Shift for 45°) |
-| N | Toggle truss snapping |
+| N | Toggle rig and panel snapping |
+| H | Cycle automatic, vertical and horizontal panel orientation |
 
 Open the browser, use the page arrows to browse models, choose one, aim at a surface and press the placement key.
 A preview follows your view. If no surface is hit, the preview appears four
@@ -60,6 +61,8 @@ Duplicate, delete and indicator controls are available in the editor.
 - Control console with adjustable width and tilt
 - T, plus, 60-degree bend, vertical and square frame trusses
 - Truss PAR lamp, moving head, rotating party lamp and LED bar
+- Green and blue screen panels in 1 × 1 and ¼ × ¼ block sizes
+- Tracking markers, chroma backdrop stand and screen roll
 
 Camera heads and lamps have independent pan and tilt. Tripods and stands can
 change height. Boom microphones support arm angle, extension and microphone
@@ -87,6 +90,22 @@ They do not change Minecraft's light levels, illuminate entities, or affect
 other players. Effects are limited to 64 beams within 40 blocks of the camera.
 Animation uses world game time, so replay timing and export should be tested
 with your Flashback build.
+
+## Building chroma screens
+
+Choose a green or blue panel in the browser. The full panel is one block wide
+and high. The quarter panel is ¼ block wide and high. Aim at a wall, floor or
+ceiling and press **P**. Placement stays active for tiling.
+
+**H** cycles automatic, vertical and horizontal orientation. **R** rotates
+the preview in its plane. With snapping enabled, aim at a panel to join the
+next piece to its nearest edge. Full and quarter panels can meet along an edge.
+A red marker indicates overlap, which prevents placement. **N** toggles snapping
+and **J** ends placement. Tracking markers can be placed on panel faces.
+
+The backdrop stand and roll support green or blue through their editor.
+Panel colors are flat client-rendered surfaces. Shaders, fog and video grading
+can still alter the final exported colors.
 
 ## Custom images
 

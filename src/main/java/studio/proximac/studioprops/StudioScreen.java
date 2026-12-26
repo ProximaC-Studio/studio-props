@@ -67,7 +67,11 @@ final class StudioScreen extends Screen {
                     StudioPropsClient.layouts.remove(prop); StudioPropsClient.selected=null; StudioPropsClient.save(); onClose();
                 });
                 button("Done",cx+50,top+130,92,this::onClose);
-                button("Accent: "+prop.accentName(),cx-143,top+155,140,()->{
+                if (prop.kind==Prop.Kind.CHROMA_STAND || prop.kind==Prop.Kind.CHROMA_ROLL) {
+                    button("Chroma: "+(prop.accent==1?"Blue":"Green"),cx-143,top+155,140,()->{
+                        StudioPropsClient.layouts.checkpoint(); prop.accent=prop.accent==1?0:1; StudioPropsClient.save(); refresh();
+                    });
+                } else button("Accent: "+prop.accentName(),cx-143,top+155,140,()->{
                     StudioPropsClient.layouts.checkpoint(); prop.accent=(prop.accent+1)%6; StudioPropsClient.save(); refresh();
                 });
                 if (prop.kind.isLamp()) {

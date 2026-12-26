@@ -60,6 +60,24 @@ final class Mesh {
                 .setLight(0xF000F0).setNormal(pose.last(),(float)normal.x,(float)normal.y,(float)normal.z);
         }
     }
+    /** Flat keying surface with a constant world normal for consistent shading. */
+    void chromaBox(float x,float y,float z,float w,float h,float d,int tile) {
+        if (out==null) { intersect(x,y,z,w,h,d); return; }
+        float X=x+w,Y=y+h,Z=z+d;
+        flat(tile,x,y,Z,X,y,Z,X,y,z,x,y,z);
+        flat(tile,x,Y,z,X,Y,z,X,Y,Z,x,Y,Z);
+        flat(tile,X,y,z,x,y,z,x,Y,z,X,Y,z);
+        flat(tile,x,y,Z,X,y,Z,X,Y,Z,x,Y,Z);
+        flat(tile,x,y,z,x,y,Z,x,Y,Z,x,Y,z);
+        flat(tile,X,y,Z,X,y,z,X,Y,z,X,Y,Z);
+    }
+    private void flat(int tile,float... v) {
+        float u=((tile%8)*16+8.5f)/128, t=((tile/8)*16+8.5f)/128;
+        for (int i=0;i<4;i++)
+            out.addVertex(pose.last(),v[i*3],v[i*3+1],v[i*3+2])
+                .setColor(255,255,255,alpha).setUv(u,t).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(0,1,0);
+    }
     private void intersect(float x, float y, float z, float w, float h, float d) {
         Matrix4f inverse=new Matrix4f(pose.last().pose()).invert();
         Vector3f o=inverse.transformPosition(new Vector3f(rayOrigin));

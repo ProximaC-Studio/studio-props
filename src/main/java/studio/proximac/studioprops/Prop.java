@@ -14,9 +14,18 @@ public final class Prop {
         TRUSS_T("T truss"), TRUSS_PLUS("Plus truss"), TRUSS_60("60 degree truss"),
         TRUSS_VERTICAL("Vertical truss"), TRUSS_SQUARE("Square frame truss"),
         PAR_LAMP("Truss PAR lamp"), MOVING_HEAD("Moving head"),
-        PARTY_LAMP("Party lamp"), LED_BAR("Truss LED bar");
+        PARTY_LAMP("Party lamp"), LED_BAR("Truss LED bar"),
+        GREEN_PANEL("Green panel · 1 block"), GREEN_TILE("Green panel · ¼ block"),
+        BLUE_PANEL("Blue panel · 1 block"), BLUE_TILE("Blue panel · ¼ block"),
+        TRACKING_MARKER("Tracking marker"), CHROMA_STAND("Chroma backdrop stand"),
+        CHROMA_ROLL("Chroma screen roll");
         public final String label;
         Kind(String label) { this.label = label; }
+        public boolean isPanel() {
+            return this==GREEN_PANEL || this==GREEN_TILE || this==BLUE_PANEL || this==BLUE_TILE;
+        }
+        public boolean isBlue() { return this==BLUE_PANEL || this==BLUE_TILE; }
+        public float panelSize() { return this==GREEN_TILE || this==BLUE_TILE ? .25f : 1f; }
         public boolean isTruss() {
             return switch (this) {
                 case TRUSS, TRUSS_T, TRUSS_PLUS, TRUSS_60, TRUSS_VERTICAL, TRUSS_SQUARE -> true;

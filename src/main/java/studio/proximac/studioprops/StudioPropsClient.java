@@ -23,7 +23,10 @@ public final class StudioPropsClient implements ClientModInitializer {
     static boolean visible = true;
     static ImageLibrary images;
     private static final Identifier ATLAS = Identifier.parse("studio_props:textures/studio_atlas.png");
-    private static KeyMapping menu, place, select, edit, cancel, toggle, undo, rotate, snap;
+    private static KeyMapping menu, place, select, edit, cancel, toggle, undo, rotate, snap, panelOrientation;
+    private static PanelSnap.Orientation orientation=PanelSnap.Orientation.AUTO;
+    private static boolean panelBlocked;
+    private static PanelSnap.Join panelJoin;
     private static boolean snapping=true;
     private static float placementYaw;
     private static TrussSnap.Target snapTarget;
@@ -42,6 +45,7 @@ public final class StudioPropsClient implements ClientModInitializer {
         undo = key("undo", GLFW.GLFW_KEY_Z, category);
         rotate = key("rotate_preview", GLFW.GLFW_KEY_R, category);
         snap = key("truss_snap", GLFW.GLFW_KEY_N, category);
+        panelOrientation=key("panel_orientation",GLFW.GLFW_KEY_H,category);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
@@ -61,7 +65,7 @@ public final class StudioPropsClient implements ClientModInitializer {
                 LightEffects.draw(new Mesh(stack,effects),camera);
             }
             if (preview!=null && mc.screen==null) {
-                if (preview.kind.isTruss() || preview.kind.isLamp()) {
+                if (preview.kind.isTruss() || preview.kind.isLamp() || preview.kind.isPanel()) {
                     var ghost=ctx.consumers().getBuffer(RenderTypes.entityTranslucent(ATLAS));
                     Mesh blueprint=new Mesh(stack,ghost,115);
                     if (snapping && preview.kind.isTruss()) for (Prop p:layouts.props()) if (p.kind.isTruss()) {
@@ -78,6 +82,15 @@ public final class StudioPropsClient implements ClientModInitializer {
                         Vec3 point=mountTarget.point();
                         stack.pushPose(); stack.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
                         blueprint.box(-.12f,-.12f,-.12f,.24f,.24f,.24f,12); stack.popPose();
+                    }
+                    if (panelBlocked && preview.kind.isPanel()) {
+                        stack.pushPose(); stack.translate(preview.x-camera.x,preview.y-camera.y,preview.z-camera.z);
+                        blueprint.box(-.05f,-.05f,-.05f,.1f,.1f,.1f,5); stack.popPose();
+                    }
+                    if (panelJoin!=null && preview.kind.isPanel()) {
+                        Vec3 point=panelJoin.center();
+                        stack.pushPose(); stack.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
+                        blueprint.box(-.035f,-.035f,-.035f,.07f,.07f,.07f,12); stack.popPose();
                     }
                     render(preview,camera,stack,blueprint);
                 } else {
@@ -126,17 +139,22 @@ public final class StudioPropsClient implements ClientModInitializer {
         }
         if (mc.screen != null) return;
         while (snap.consumeClick()) { snapping=!snapping; message("Rig snapping "+(snapping?"on":"off")); }
+        while (panelOrientation.consumeClick()) {
+            orientation=PanelSnap.Orientation.values()[(orientation.ordinal()+1)%3];
+            message("Panel orientation: "+orientation);
+        }
         while (rotate.consumeClick()) {
-            if (preview!=null) placementYaw+=mc.hasShiftDown()?45:15;
+            if (preview!=null) placementYaw+=preview.kind.isPanel()?(mc.hasShiftDown()?15:90):(mc.hasShiftDown()?45:15);
         }
         if (preview != null) updatePreview(mc);
         while (place.consumeClick()) {
             if (preview==null) { message("Open the browser to choose a prop"); continue; }
             updatePreview(mc);
+            if (preview.kind.isPanel() && panelBlocked) { message("Panel overlaps another panel"); continue; }
             Prop p=preview.copy(); p.kind=brush;
             try {
                 layouts.add(p); layouts.save(); selected=p; visible=true;
-                if (p.kind.isTruss() || p.kind.isLamp()) {
+                if (p.kind.isTruss() || p.kind.isLamp() || p.kind.isPanel()) {
                     preview=new Prop(); preview.kind=p.kind;
                     message(p.kind.label+" placed. Continue placing or press cancel.");
                 } else { preview=null; message("Placed "+p.kind.label); }
@@ -145,7 +163,7 @@ public final class StudioPropsClient implements ClientModInitializer {
     }
     static void arm(Prop.Kind kind) {
         brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null; mountTarget=null;
-        message("Aim at a surface and use the Place key");
+        message(kind.isPanel()?"Aim at a surface. H changes orientation.":"Aim at a surface and use the Place key");
     }
     private static void updatePreview(Minecraft mc) {
         Camera c=mc.gameRenderer.getMainCamera();
@@ -154,7 +172,32 @@ public final class StudioPropsClient implements ClientModInitializer {
             ClipContext.Fluid.NONE, mc.getCameraEntity()));
         Vec3 pos=hit.getType()==HitResult.Type.MISS?start.add(dir.scale(4)):hit.getLocation();
         preview.x=pos.x; preview.y=pos.y; preview.z=pos.z; preview.yaw=180-c.yRot()+placementYaw;
-        snapTarget=null; mountTarget=null;
+        snapTarget=null; mountTarget=null; panelJoin=null; panelBlocked=false;
+        if (preview.kind.isPanel() || preview.kind==Prop.Kind.TRACKING_MARKER) {
+            double range=hit.getType()==HitResult.Type.MISS?12:start.distanceTo(hit.getLocation())+.06;
+            double margin=preview.kind.isPanel() && snapping ? preview.kind.panelSize()/2+.15 : 0;
+            PanelSnap.Hit panel=PanelSnap.hit(layouts.props(),start,dir,range,margin);
+            if (preview.kind==Prop.Kind.TRACKING_MARKER && panel!=null) {
+                Prop base=panel.panel();
+                Vec3 local=panel.local();
+                Vec3 point=RigGeometry.world(base,new Vec3(local.x,local.y,Math.copySign(.028/base.scale,local.z==0?1:local.z)));
+                preview.x=point.x; preview.y=point.y; preview.z=point.z;
+                preview.yaw=base.yaw; preview.pitch=base.pitch; preview.roll=base.roll;
+                return;
+            }
+            if (preview.kind.isPanel() && snapping && panel!=null) {
+                panelJoin=PanelSnap.join(preview,panel);
+            } else {
+                Vec3 normal;
+                if (hit instanceof BlockHitResult block && hit.getType()==HitResult.Type.BLOCK) {
+                    var face=block.getDirection(); normal=new Vec3(face.getStepX(),face.getStepY(),face.getStepZ());
+                } else normal=new Vec3(-dir.x,0,-dir.z).normalize();
+                PanelSnap.surface(preview,pos,normal,preview.kind.isPanel()?orientation:PanelSnap.Orientation.AUTO,
+                    dir,placementYaw,snapping);
+            }
+            if (preview.kind.isPanel()) panelBlocked=PanelSnap.overlaps(preview,layouts.props());
+            return;
+        }
         if (preview.kind.isTruss() || preview.kind.isLamp()) {
             preview.pitch=0; preview.roll=0; preview.scale=1; preview.extension=1;
             if (snapping) {

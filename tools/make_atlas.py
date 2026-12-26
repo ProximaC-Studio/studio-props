@@ -68,6 +68,12 @@ for y in range(16):
     put(13, y, y, "metal"); put(13, 15-y, y, "light")
 rect(13, 0, 0, 15, 1, "mid"); rect(13, 0, 14, 15, 15, "mid")
 
+# Flat chroma surfaces, with no pixel pattern on the keying area.
+palette["chroma_green"] = (0, 177, 64)
+palette["chroma_blue"] = (0, 71, 187)
+fill(14, "chroma_green")
+fill(15, "chroma_blue")
+
 def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
 raw = b"".join(b"\0" + bytes(c for pixel in row for c in pixel) for row in pixels)
