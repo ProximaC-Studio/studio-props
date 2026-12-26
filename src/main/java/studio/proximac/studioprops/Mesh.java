@@ -2,6 +2,7 @@ package studio.proximac.studioprops;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -56,7 +57,7 @@ final class Mesh {
         for (int i=0;i<4;i++) {
             out.addVertex(pose.last(), v[i*3], v[i*3+1], v[i*3+2])
                 .setColor(255,255,255,255).setUv(u[i],t[i])
-                .setOverlay(0).setLight(0xF000F0).setNormal(pose.last(),nx,ny,nz);
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(),nx,ny,nz);
         }
     }
 }

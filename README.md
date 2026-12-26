@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.1.0+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.1.1+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
