@@ -40,3 +40,9 @@ tasks.register('meshChecks', JavaExec) {
     mainClass = 'studio.proximac.studioprops.MeshCheck'
 }
 tasks.named('check') { dependsOn tasks.named('meshChecks') }
+tasks.register('trussChecks', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'studio.proximac.studioprops.TrussCheck'
+}
+tasks.named('check') { dependsOn tasks.named('trussChecks') }

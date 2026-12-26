@@ -30,6 +30,8 @@ Open **Options → Controls → Key Binds → Studio Props** to change every sho
 | J | Cancel placement or deselect |
 | V | Show or hide all local props |
 | Z | Undo the last layout edit |
+| R | Rotate placement preview by 15° (Shift for 45°) |
+| N | Toggle truss snapping |
 
 Open the browser, use the page arrows to browse models, choose one, aim at a surface and press the placement key.
 A preview follows your view. If no surface is hit, the preview appears four
@@ -61,6 +63,15 @@ Camera heads and lamps have independent pan and tilt. Tripods and stands can
 change height. Boom microphones support arm angle, extension and microphone
 tilt. Trusses support extension. The indicator toggle changes the appearance
 of cameras, lights and signs.
+
+## Building trusses
+
+Choose **Lighting truss** in the browser. While placing, nearby truss ends
+show green connection markers. Aim at either end to align the translucent
+preview, then press **P**. Placement stays active so you can continue the
+chain. Snapping inherits the existing truss's rotation, scale and length.
+Press **N** to disable snapping for free placement and **R** to rotate the
+preview. Press **J** to stop placing. All keys can be remapped in Controls.
 
 ## Custom images
 

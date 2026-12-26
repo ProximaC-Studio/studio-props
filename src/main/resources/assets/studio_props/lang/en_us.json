@@ -6,5 +6,7 @@
   "key.studio_props.edit": "Edit selected prop",
   "key.studio_props.cancel": "Cancel placement / deselect",
   "key.studio_props.visibility": "Toggle prop visibility",
-  "key.studio_props.undo": "Undo prop edit"
+  "key.studio_props.undo": "Undo prop edit",
+  "key.studio_props.rotate_preview": "Rotate placement preview",
+  "key.studio_props.truss_snap": "Toggle truss snapping"
 }

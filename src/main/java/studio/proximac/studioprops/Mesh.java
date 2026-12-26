@@ -10,13 +10,17 @@ import org.joml.Vector3f;
 final class Mesh {
     private final PoseStack pose;
     private final VertexConsumer out;
+    private final int alpha;
     private final Vector3f rayOrigin, rayDirection;
     float nearest = Float.POSITIVE_INFINITY;
     Mesh(PoseStack pose, VertexConsumer out) {
-        this.pose=pose; this.out=out; rayOrigin=null; rayDirection=null;
+        this(pose,out,255);
+    }
+    Mesh(PoseStack pose, VertexConsumer out,int alpha) {
+        this.pose=pose; this.out=out; this.alpha=alpha; rayOrigin=null; rayDirection=null;
     }
     Mesh(PoseStack pose, Vector3f origin, Vector3f direction) {
-        this.pose=pose; out=null; rayOrigin=origin; rayDirection=direction;
+        this.pose=pose; out=null; alpha=255; rayOrigin=origin; rayDirection=direction;
     }
 
     void box(float x, float y, float z, float w, float h, float d, int tile) {
@@ -66,7 +70,7 @@ final class Mesh {
         float[] u = {u0,u1,u1,u0}, t = {v1,v1,v0,v0};
         for (int i=0;i<4;i++) {
             out.addVertex(pose.last(), v[i*3], v[i*3+1], v[i*3+2])
-                .setColor(255,255,255,255).setUv(u[i],t[i])
+                .setColor(255,255,255,alpha).setUv(u[i],t[i])
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose.last(),nx,ny,nz);
         }
     }

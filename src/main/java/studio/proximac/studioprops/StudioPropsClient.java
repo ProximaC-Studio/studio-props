@@ -23,7 +23,10 @@ public final class StudioPropsClient implements ClientModInitializer {
     static boolean visible = true;
     static ImageLibrary images;
     private static final Identifier ATLAS = Identifier.parse("studio_props:textures/studio_atlas.png");
-    private static KeyMapping menu, place, select, edit, cancel, toggle, undo;
+    private static KeyMapping menu, place, select, edit, cancel, toggle, undo, rotate, snap;
+    private static boolean snapping=true;
+    private static float placementYaw;
+    private static TrussSnap.Target snapTarget;
     @Override public void onInitializeClient() {
         images = new ImageLibrary();
         layouts = new Layouts(FabricLoader.getInstance().getConfigDir().resolve("studio-props/layouts"));
@@ -36,6 +39,8 @@ public final class StudioPropsClient implements ClientModInitializer {
         cancel = key("cancel", GLFW.GLFW_KEY_J, category);
         toggle = key("visibility", GLFW.GLFW_KEY_V, category);
         undo = key("undo", GLFW.GLFW_KEY_Z, category);
+        rotate = key("rotate_preview", GLFW.GLFW_KEY_R, category);
+        snap = key("truss_snap", GLFW.GLFW_KEY_N, category);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
@@ -45,11 +50,29 @@ public final class StudioPropsClient implements ClientModInitializer {
             var out = ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(ATLAS));
             Mesh mesh = new Mesh(stack, out);
             for (Prop p : layouts.props()) render(p, camera, stack, mesh);
-            if (preview != null && mc.screen == null) render(preview, camera, stack, mesh);
             for (Prop p : layouts.props()) {
                 var texture=images.get(p.image);
                 if (texture!=null && p.supportsImage() && new Vec3(p.x,p.y,p.z).distanceToSqr(camera)<=96*96)
                     renderPanel(p,camera,stack,new Mesh(stack,ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(texture))));
+            }
+            if (preview!=null && mc.screen==null) {
+                if (preview.kind==Prop.Kind.TRUSS) {
+                    var ghost=ctx.consumers().getBuffer(RenderTypes.entityTranslucent(ATLAS));
+                    Mesh blueprint=new Mesh(stack,ghost,115);
+                    if (snapping) for (Prop p:layouts.props()) if (p.kind==Prop.Kind.TRUSS) {
+                        for (int side:new int[]{-1,1}) {
+                            Vec3 point=TrussSnap.endpoint(p,side);
+                            if (point.distanceToSqr(camera)>12*12) continue;
+                            stack.pushPose(); stack.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
+                            float r=snapTarget!=null && snapTarget.prop()==p && snapTarget.side()==side ? .14f : .08f;
+                            blueprint.box(-r,-r,-r,2*r,2*r,2*r,12);
+                            stack.popPose();
+                        }
+                    }
+                    render(preview,camera,stack,blueprint);
+                } else {
+                    render(preview,camera,stack,new Mesh(stack,ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(ATLAS))));
+                }
             }
         });
     }
@@ -91,19 +114,26 @@ public final class StudioPropsClient implements ClientModInitializer {
             else message("Select a prop first");
         }
         if (mc.screen != null) return;
+        while (snap.consumeClick()) { snapping=!snapping; message("Truss snapping "+(snapping?"on":"off")); }
+        while (rotate.consumeClick()) {
+            if (preview!=null) placementYaw+=mc.hasShiftDown()?45:15;
+        }
         if (preview != null) updatePreview(mc);
         while (place.consumeClick()) {
             if (preview==null) { message("Open the browser to choose a prop"); continue; }
             updatePreview(mc);
             Prop p=preview.copy(); p.kind=brush;
             try {
-                layouts.add(p); layouts.save(); selected=p; preview=null; visible=true;
-                message("Placed "+p.kind.label);
+                layouts.add(p); layouts.save(); selected=p; visible=true;
+                if (p.kind==Prop.Kind.TRUSS) {
+                    preview=new Prop(); preview.kind=p.kind;
+                    message("Truss placed. Continue placing or press cancel.");
+                } else { preview=null; message("Placed "+p.kind.label); }
             } catch (IOException | IllegalStateException e) { error(e); }
         }
     }
     static void arm(Prop.Kind kind) {
-        brush=kind; preview=new Prop(); preview.kind=kind; visible=true;
+        brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null;
         message("Aim at a surface and use the Place key");
     }
     private static void updatePreview(Minecraft mc) {
@@ -112,7 +142,16 @@ public final class StudioPropsClient implements ClientModInitializer {
         HitResult hit=mc.level.clip(new ClipContext(start,end,ClipContext.Block.OUTLINE,
             ClipContext.Fluid.NONE, mc.getCameraEntity()));
         Vec3 pos=hit.getType()==HitResult.Type.MISS?start.add(dir.scale(4)):hit.getLocation();
-        preview.x=pos.x; preview.y=pos.y; preview.z=pos.z; preview.yaw=180-c.yRot();
+        preview.x=pos.x; preview.y=pos.y; preview.z=pos.z; preview.yaw=180-c.yRot()+placementYaw;
+        snapTarget=null;
+        if (preview.kind==Prop.Kind.TRUSS) {
+            preview.pitch=0; preview.roll=0; preview.scale=1; preview.extension=1;
+            if (snapping) {
+                double range=hit.getType()==HitResult.Type.MISS?12:start.distanceTo(hit.getLocation())+.25;
+                snapTarget=TrussSnap.find(layouts.props(),start,dir,range);
+                if (snapTarget!=null) TrussSnap.align(preview,snapTarget);
+            }
+        }
     }
     private static Prop pick(Minecraft mc) {
         Camera c=mc.gameRenderer.getMainCamera();
