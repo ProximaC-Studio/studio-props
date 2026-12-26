@@ -27,6 +27,7 @@ public final class StudioPropsClient implements ClientModInitializer {
     private static boolean snapping=true;
     private static float placementYaw;
     private static TrussSnap.Target snapTarget;
+    private static TrussSnap.Mount mountTarget;
     @Override public void onInitializeClient() {
         images = new ImageLibrary();
         layouts = new Layouts(FabricLoader.getInstance().getConfigDir().resolve("studio-props/layouts"));
@@ -55,19 +56,28 @@ public final class StudioPropsClient implements ClientModInitializer {
                 if (texture!=null && p.supportsImage() && new Vec3(p.x,p.y,p.z).distanceToSqr(camera)<=96*96)
                     renderPanel(p,camera,stack,new Mesh(stack,ctx.consumers().getBuffer(RenderTypes.entityCutoutNoCull(texture))));
             }
+            if (!RigLighting.beams.isEmpty()) {
+                var effects=ctx.consumers().getBuffer(RenderTypes.entityTranslucent(ATLAS));
+                LightEffects.draw(new Mesh(stack,effects),camera);
+            }
             if (preview!=null && mc.screen==null) {
-                if (preview.kind==Prop.Kind.TRUSS) {
+                if (preview.kind.isTruss() || preview.kind.isLamp()) {
                     var ghost=ctx.consumers().getBuffer(RenderTypes.entityTranslucent(ATLAS));
                     Mesh blueprint=new Mesh(stack,ghost,115);
-                    if (snapping) for (Prop p:layouts.props()) if (p.kind==Prop.Kind.TRUSS) {
-                        for (int side:new int[]{-1,1}) {
-                            Vec3 point=TrussSnap.endpoint(p,side);
+                    if (snapping && preview.kind.isTruss()) for (Prop p:layouts.props()) if (p.kind.isTruss()) {
+                        for (int i=0;i<RigGeometry.ports(p).size();i++) {
+                            Vec3 point=RigGeometry.portWorld(p,i);
                             if (point.distanceToSqr(camera)>12*12) continue;
                             stack.pushPose(); stack.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
-                            float r=snapTarget!=null && snapTarget.prop()==p && snapTarget.side()==side ? .14f : .08f;
+                            float r=snapTarget!=null && snapTarget.prop()==p && snapTarget.index()==i ? .14f : .08f;
                             blueprint.box(-r,-r,-r,2*r,2*r,2*r,12);
                             stack.popPose();
                         }
+                    }
+                    if (mountTarget!=null && preview.kind.isLamp()) {
+                        Vec3 point=mountTarget.point();
+                        stack.pushPose(); stack.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
+                        blueprint.box(-.12f,-.12f,-.12f,.24f,.24f,.24f,12); stack.popPose();
                     }
                     render(preview,camera,stack,blueprint);
                 } else {
@@ -97,6 +107,7 @@ public final class StudioPropsClient implements ClientModInitializer {
         ExtraModels.imagePanel(p,s,mesh); s.popPose();
     }
     private void tick(Minecraft mc) {
+        RigLighting.update(mc,layouts.props());
         if (mc.level == null) { preview=null; selected=null; return; }
         for (Prop p:layouts.props()) if (p.supportsImage()) images.ensure(p.image);
         if (mc.screen != null) return;
@@ -114,7 +125,7 @@ public final class StudioPropsClient implements ClientModInitializer {
             else message("Select a prop first");
         }
         if (mc.screen != null) return;
-        while (snap.consumeClick()) { snapping=!snapping; message("Truss snapping "+(snapping?"on":"off")); }
+        while (snap.consumeClick()) { snapping=!snapping; message("Rig snapping "+(snapping?"on":"off")); }
         while (rotate.consumeClick()) {
             if (preview!=null) placementYaw+=mc.hasShiftDown()?45:15;
         }
@@ -125,15 +136,15 @@ public final class StudioPropsClient implements ClientModInitializer {
             Prop p=preview.copy(); p.kind=brush;
             try {
                 layouts.add(p); layouts.save(); selected=p; visible=true;
-                if (p.kind==Prop.Kind.TRUSS) {
+                if (p.kind.isTruss() || p.kind.isLamp()) {
                     preview=new Prop(); preview.kind=p.kind;
-                    message("Truss placed. Continue placing or press cancel.");
+                    message(p.kind.label+" placed. Continue placing or press cancel.");
                 } else { preview=null; message("Placed "+p.kind.label); }
             } catch (IOException | IllegalStateException e) { error(e); }
         }
     }
     static void arm(Prop.Kind kind) {
-        brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null;
+        brush=kind; preview=new Prop(); preview.kind=kind; visible=true; placementYaw=0; snapTarget=null; mountTarget=null;
         message("Aim at a surface and use the Place key");
     }
     private static void updatePreview(Minecraft mc) {
@@ -143,13 +154,21 @@ public final class StudioPropsClient implements ClientModInitializer {
             ClipContext.Fluid.NONE, mc.getCameraEntity()));
         Vec3 pos=hit.getType()==HitResult.Type.MISS?start.add(dir.scale(4)):hit.getLocation();
         preview.x=pos.x; preview.y=pos.y; preview.z=pos.z; preview.yaw=180-c.yRot()+placementYaw;
-        snapTarget=null;
-        if (preview.kind==Prop.Kind.TRUSS) {
+        snapTarget=null; mountTarget=null;
+        if (preview.kind.isTruss() || preview.kind.isLamp()) {
             preview.pitch=0; preview.roll=0; preview.scale=1; preview.extension=1;
             if (snapping) {
                 double range=hit.getType()==HitResult.Type.MISS?12:start.distanceTo(hit.getLocation())+.25;
-                snapTarget=TrussSnap.find(layouts.props(),start,dir,range);
-                if (snapTarget!=null) TrussSnap.align(preview,snapTarget);
+                if (preview.kind.isTruss()) {
+                    snapTarget=TrussSnap.find(layouts.props(),start,dir,range);
+                    if (snapTarget!=null) TrussSnap.align(preview,snapTarget);
+                } else {
+                    mountTarget=TrussSnap.mount(layouts.props(),start,dir,range);
+                    if (mountTarget!=null) {
+                        Vec3 mount=mountTarget.point();
+                        preview.x=mount.x; preview.y=mount.y; preview.z=mount.z; preview.yaw=mountTarget.prop().yaw;
+                    }
+                }
             }
         }
     }

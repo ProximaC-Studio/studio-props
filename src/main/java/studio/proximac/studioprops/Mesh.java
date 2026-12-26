@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /** Cuboids use a shared pixel-art atlas. Coordinates are in blocks. */
@@ -45,6 +46,19 @@ final class Mesh {
             out.addVertex(pose.last(),xs[i],ys[i],z).setColor(255,255,255,255)
                 .setUv(us[i],vs[i]).setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(0xF000F0).setNormal(pose.last(),0,0,-1);
+    }
+    void effectQuad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,int alphaA,int alphaB,int alphaC,int alphaD) {
+        if (out==null) return;
+        Vec3[] points={a,b,c,d}; int[] alphas={alphaA,alphaB,alphaC,alphaD};
+        Vec3 normal=b.subtract(a).cross(c.subtract(a));
+        if (normal.lengthSqr()<1e-10) normal=new Vec3(0,1,0); else normal=normal.normalize();
+        for (int i=0;i<4;i++) {
+            Vec3 v=points[i];
+            out.addVertex(pose.last(),(float)v.x,(float)v.y,(float)v.z)
+                .setColor((color>>16)&255,(color>>8)&255,color&255,alphas[i])
+                .setUv(24.5f/128,24.5f/128).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(0xF000F0).setNormal(pose.last(),(float)normal.x,(float)normal.y,(float)normal.z);
+        }
     }
     private void intersect(float x, float y, float z, float w, float h, float d) {
         Matrix4f inverse=new Matrix4f(pose.last().pose()).invert();

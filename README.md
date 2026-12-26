@@ -10,7 +10,7 @@ do not need the mod. Other players will not see your local props.
 ## Install
 
 1. Install Fabric Loader for Minecraft 1.21.11 and the matching Fabric API.
-2. Put the `studio-props-0.2.0+mc1.21.11.jar` release file in your client's
+2. Put the `studio-props-0.3.0+mc1.21.11.jar` release file in your client's
    `.minecraft/mods` folder.
 3. Start Minecraft with that Fabric profile.
 
@@ -58,20 +58,35 @@ Duplicate, delete and indicator controls are available in the editor.
 - Desktop microphone with pan and tilt
 - Presenter chair with adjustable seat height and accent
 - Control console with adjustable width and tilt
+- T, plus, 60-degree bend, vertical and square frame trusses
+- Truss PAR lamp, moving head, rotating party lamp and LED bar
 
 Camera heads and lamps have independent pan and tilt. Tripods and stands can
 change height. Boom microphones support arm angle, extension and microphone
 tilt. Trusses support extension. The indicator toggle changes the appearance
 of cameras, lights and signs.
 
-## Building trusses
+## Building lighting rigs
 
-Choose **Lighting truss** in the browser. While placing, nearby truss ends
-show green connection markers. Aim at either end to align the translucent
-preview, then press **P**. Placement stays active so you can continue the
-chain. Snapping inherits the existing truss's rotation, scale and length.
-Press **N** to disable snapping for free placement and **R** to rotate the
-preview. Press **J** to stop placing. All keys can be remapped in Controls.
+Choose a truss in the browser. While placing, nearby connection ports show
+green markers. Aim at a port and press **P** to join the next truss. The first
+port of the new piece aligns to the chosen port. Placement remains active.
+The square frame connects at its corners. The 60-degree piece bends the rig
+by 60 degrees.
+
+Choose a truss lamp and aim at a truss rail to snap the lamp onto it.
+Press **P** to place it. **N** toggles snapping, **R** rotates a free preview,
+and **J** stops placement. All shortcuts can be remapped.
+
+Select a lamp and press **K** to edit it. Use pan, tilt, accent, indicator,
+**Beams** and **Speed** to adjust the fixture. Moving heads sweep and party
+lamps rotate with four changing colors. Speed 0 stops their motion.
+
+Beams and colored spots are client-rendered effects on visible block surfaces.
+They do not change Minecraft's light levels, illuminate entities, or affect
+other players. Effects are limited to 64 beams within 40 blocks of the camera.
+Animation uses world game time, so replay timing and export should be tested
+with your Flashback build.
 
 ## Custom images
 

@@ -70,6 +70,16 @@ final class StudioScreen extends Screen {
                 button("Accent: "+prop.accentName(),cx-143,top+155,140,()->{
                     StudioPropsClient.layouts.checkpoint(); prop.accent=(prop.accent+1)%6; StudioPropsClient.save(); refresh();
                 });
+                if (prop.kind.isLamp()) {
+                    button("Beams: "+(prop.beams?"ON":"OFF"),cx-143,top+180,140,()->{
+                        StudioPropsClient.layouts.checkpoint(); prop.beams=!prop.beams; StudioPropsClient.save(); refresh();
+                    });
+                    button("Speed: "+prop.speed, cx+2,top+180,140,()->{
+                        StudioPropsClient.layouts.checkpoint();
+                        prop.speed=prop.speed==0?.5f:prop.speed==.5f?1:prop.speed==1?2:prop.speed==2?4:0;
+                        StudioPropsClient.save(); refresh();
+                    });
+                }
                 if (prop.supportsImage()) button("Choose image",cx+2,top+155,140,()->{
                     StudioScreen next=new StudioScreen(Mode.IMAGES); next.prop=prop; minecraft.setScreen(next);
                 });

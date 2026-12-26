@@ -52,7 +52,7 @@ final class Layouts {
             || !Double.isFinite(p.z) || !Float.isFinite(p.yaw) || !Float.isFinite(p.pitch)
             || !Float.isFinite(p.roll) || !Float.isFinite(p.pan) || !Float.isFinite(p.tilt)
             || !Float.isFinite(p.armAngle) || !(p.scale>=.1f && p.scale<=10)
-            || !(p.height>=.4f && p.height<=3) || !(p.extension>=.25f && p.extension<=4))
+            || !(p.speed>=0 && p.speed<=4) || !(p.height>=.4f && p.height<=3) || !(p.extension>=.25f && p.extension<=4))
             throw new IllegalArgumentException("Invalid prop");
     }
     private static final class Data {

@@ -16,6 +16,7 @@ final class Models {
         s.mulPose(Axis.ZP.rotationDegrees(roll));
     }
     private void model(Prop p) {
+        if (p.kind.isTruss() || p.kind.isLamp()) { RigModels.draw(p,s,m); return; }
         switch (p.kind) {
             case BROADCAST_CAMERA, PEDESTAL_CAMERA -> camera(p);
             case CEILING_BOOM, FLOOR_BOOM -> boom(p);
